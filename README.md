@@ -8,6 +8,7 @@ Beginner-friendly lessons with small Python experiments. Each lesson pairs a con
 | --- | --- | --- | --- |
 | 01 | [Tokenization](#day-01-tokenization) | [Python example](day01_tokenization.py) | [Tests](test_day01_tokenization.py) |
 | 02 | [Transformer Architecture](#day-02-transformer-architecture) | [Python example](day02_transformer.py) | [Tests](test_day02_transformer.py) |
+| 03 | [Self-Attention](#day-03-self-attention) | [Python example](day03_self_attention.py) | [Tests](test_day03_self_attention.py) |
 
 The sequence begins with tokenization, transformer architecture, self-attention, context windows, KV cache, temperature and top-p, and system prompts.
 
@@ -82,4 +83,32 @@ Run `python -c "from day02_transformer import decoder; print(decoder(['bank', 'r
 
 This is one decoder-only block with a single attention head, fixed word vectors and hand-picked weights. It demonstrates context dependence without learning word meanings. A typical generative Transformer stacks many blocks, uses multiple heads and projects the final representation into scores for possible next tokens. The original [Transformer paper](https://arxiv.org/abs/1706.03762) also describes an encoder and attention between the decoder and encoder.
 
-Day 03 will look inside the attention calculation.
+## Day 03 Self-Attention
+
+Can two inputs have identical attention weights and still produce different outputs? Run `python day03_self_attention.py` to compare the final token in two phrases.
+
+| Phrase | Scores for the two tokens | Weights | Output for bank |
+| --- | --- | --- | --- |
+| river bank | 1, 0 | 0.731, 0.269 | 0.731 |
+| money bank | 1, 0 | 0.731, 0.269 | −0.731 |
+
+### Trace the calculation
+
+Self-attention gets its queries, keys and values from the same sequence. In causal attention, each token can use itself and earlier tokens. The example builds the list one token at a time, so future tokens are absent.
+
+1. **Query** — What is the current token looking for? The query for `bank` is (√2, √2).
+2. **Keys** — What does each visible token match? The keys for `river`, `money` and `bank` are (1, 0), (0, 1) and (0, 0). Take the dot product with each visible key and divide by √2 because the keys have two components. Either first word gets score 1 and `bank` gets 0.
+3. **Softmax** — Convert the scores into proportions. The first word gets e/(e + 1), approximately 73.1%. The rest goes to `bank`.
+4. **Values** — What information gets mixed? The values are +1 for `river`, −1 for `money` and 0 for `bank`. The weighted sum changes sign when the first word changes.
+
+The example reuses Day 02's embeddings with hand-picked projections and a single number per value. It isolates attention by leaving out the other decoder operations. The signs are teaching choices. A trained model learns its projections and typically mixes vectors.
+
+### Predict before running
+
+What happens if both clues appear together?
+
+```sh
+python -c "from day03_self_attention import self_attention; print(self_attention(['river', 'money', 'bank'])[-1].output)"
+```
+
+The output is `0.0`. Both clues receive equal weight, so their opposite contributions cancel. This is why weights alone cannot tell you the output.
