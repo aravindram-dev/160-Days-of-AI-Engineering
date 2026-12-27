@@ -9,6 +9,7 @@ Beginner-friendly lessons with small Python experiments. Each lesson pairs a con
 | 01 | [Tokenization](#day-01-tokenization) | [Python example](day01_tokenization.py) | [Tests](test_day01_tokenization.py) |
 | 02 | [Transformer Architecture](#day-02-transformer-architecture) | [Python example](day02_transformer.py) | [Tests](test_day02_transformer.py) |
 | 03 | [Self-Attention](#day-03-self-attention) | [Python example](day03_self_attention.py) | [Tests](test_day03_self_attention.py) |
+| 04 | [Context Windows](#day-04-context-windows) | [Python example](day04_context_windows.py) | [Tests](test_day04_context_windows.py) |
 
 The sequence begins with tokenization, transformer architecture, self-attention, context windows, KV cache, temperature and top-p, and system prompts.
 
@@ -112,3 +113,28 @@ python -c "from day03_self_attention import self_attention; print(self_attention
 ```
 
 The output is `0.0`. Both clues receive equal weight, so their opposite contributions cancel. This is why weights alone cannot tell you the output.
+
+## Day 04 Context Windows
+
+A meeting assistant has two notes, `Room B12` and `Time noon`. You ask **Which room?** Can the assistant still see the answer?
+
+A context window limits the number of tokens a model can work with at once. In this experiment, input and generated output share one window. We reserve four tokens for the reply, keep the question intact and add complete notes from newest to oldest until the next one would overflow.
+
+Run `python day04_context_windows.py` from the repository root.
+
+| Window | Input budget | Input used | Notes in the prompt |
+| --- | --- | --- | --- |
+| 16 | 12 | 12 | Room B12 and Time noon |
+| 15 | 11 | 8 | Time noon |
+
+### Where did the room go?
+
+Day 01's tokenizer counts `Which room?` as four tokens, including the space and question mark. Each note costs three tokens plus a newline. With 11 input tokens available, the question and newest note use eight. The three remaining slots cannot hold the complete room note.
+
+Day 03 showed how a token can attend to earlier tokens. Here, the room never reaches the model in the smaller prompt. A saved conversation can contain information that is missing from a particular request.
+
+### Try changing the policy
+
+Swap the two notes in the Python example and rerun it. The room now survives in both windows. Keeping recent notes is simple, but a search for relevant notes could prioritize the room regardless of its age.
+
+This script prints the prompt without calling a model. It uses a teaching tokenizer and a chosen trimming policy. For a real application, count the model's formatted input, including instructions and message boundaries, and check its output limit.
