@@ -10,6 +10,7 @@ Beginner-friendly lessons with small Python experiments. Each lesson pairs a con
 | 02 | [Transformer Architecture](#day-02-transformer-architecture) | [Python example](day02_transformer.py) | [Tests](test_day02_transformer.py) |
 | 03 | [Self-Attention](#day-03-self-attention) | [Python example](day03_self_attention.py) | [Tests](test_day03_self_attention.py) |
 | 04 | [Context Windows](#day-04-context-windows) | [Python example](day04_context_windows.py) | [Tests](test_day04_context_windows.py) |
+| 05 | [KV Cache](#day-05-kv-cache) | [Python example](day05_kv_cache.py) | [Tests](test_day05_kv_cache.py) |
 
 The sequence begins with tokenization, transformer architecture, self-attention, context windows, KV cache, temperature and top-p, and system prompts.
 
@@ -138,3 +139,27 @@ Day 03 showed how a token can attend to earlier tokens. Here, the room never rea
 Swap the two notes in the Python example and rerun it. The room now survives in both windows. Keeping recent notes is simple, but a search for relevant notes could prioritize the room regardless of its age.
 
 This script prints the prompt without calling a model. It uses a teaching tokenizer and a chosen trimming policy. For a real application, count the model's formatted input, including instructions and message boundaries, and check its output limit.
+
+## Day 05: KV Cache
+
+Imagine a decoder has just read `river bank` and now receives `money`. Which work from the first two tokens can it reuse?
+
+In causal attention, earlier positions cannot see later tokens. With the same model and an unchanged prefix, their keys and values stay valid. A **key** helps the new query decide how much attention to give a position. A **value** supplies that position's contribution to the output. The KV cache saves both at each position.
+
+Run `python day05_kv_cache.py` from the repository root. It feeds four fixed tokens into the tiny attention head from Day 03. One version replays the entire prefix at each step. The other adds one pair to the cache and computes only the newest output.
+
+| Prefix | New pairs on replay | New pairs with cache |
+| --- | ---: | ---: |
+| river | 1 | 1 |
+| river bank | 2 | 1 |
+| river bank money | 3 | 1 |
+| river bank money bank | 4 | 1 |
+| Total | 10 | 4 |
+
+Compare the two output columns. They agree even though the cached version computes fewer pairs. These counts measure work in this example, not elapsed time. The second `bank` gets its own entry because the cache tracks positions.
+
+### What still costs work?
+
+The newest query still scores all visible keys and combines their values. At step four it reads four entries. Keeping those entries uses memory that grows with the sequence. Caching does not expand the context window from Day 04.
+
+Try replacing `river` with `money` and rerun the script. Watch the first `bank` output change sign. Start a fresh cache for each independent sequence so earlier words cannot leak into the next example.
