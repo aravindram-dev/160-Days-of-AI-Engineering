@@ -11,6 +11,7 @@ Beginner-friendly lessons with small Python experiments. Each lesson pairs a con
 | 03 | [Self-Attention](#day-03-self-attention) | [Python example](day03_self_attention.py) | [Tests](test_day03_self_attention.py) |
 | 04 | [Context Windows](#day-04-context-windows) | [Python example](day04_context_windows.py) | [Tests](test_day04_context_windows.py) |
 | 05 | [KV Cache](#day-05-kv-cache) | [Python example](day05_kv_cache.py) | [Tests](test_day05_kv_cache.py) |
+| 06 | [Temperature and Top-p](#day-06-temperature-and-top-p) | [Python example](day06_sampling.py) | [Tests](test_day06_sampling.py) |
 
 The sequence begins with tokenization, transformer architecture, self-attention, context windows, KV cache, temperature and top-p, and system prompts.
 
@@ -163,3 +164,26 @@ Compare the two output columns. They agree even though the cached version comput
 The newest query still scores all visible keys and combines their values. At step four it reads four entries. Keeping those entries uses memory that grows with the sequence. Caching does not expand the context window from Day 04.
 
 Try replacing `river` with `money` and rerun the script. Watch the first `bank` output change sign. Start a fresh cache for each independent sequence so earlier words cannot leak into the next example.
+
+## Day 06: Temperature and Top-p
+
+How might a model finish “We took the …”? Run `python day06_sampling.py` to try four possible next tokens. The script uses invented scores (called **logits**) and a seeded random draw, so you can repeat the experiment offline.
+
+### How the choices change
+
+1. **Temperature** changes the gaps between scores. Divide the logits by a positive temperature and use Day 03’s softmax to turn them into probabilities. A lower temperature concentrates probability on the highest scores. A higher one spreads it more evenly.
+2. **Top-p** keeps the most likely tokens, in descending order, until their combined probability reaches or exceeds the threshold. Divide the retained probabilities by their sum so they add up to one again.
+3. Draw one token using those final probabilities.
+
+| Temperature | Top-p | train | bus | taxi | ferry |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | 1 | 64.4% | 23.7% | 8.7% | 3.2% |
+| 0.5 | 0.8 | 100% | — | — | — |
+| 1 | 0.8 | 73.1% | 26.9% | — | — |
+| 2 | 0.8 | 50.6% | 30.7% | 18.6% | — |
+
+At temperature 1, train alone covers 64.4%. Adding bus brings the total to about 88.1%, enough to cross 80%. The chance of train becomes 64.4 ÷ 88.1, or about 73.1%. Dashes mark excluded tokens. Rounding can make a row sum to slightly less than 100%.
+
+### Try it
+
+Change top-p from 0.8 to 0.9 at temperature 1. Predict which token joins the shortlist before running the script. Then try temperature zero. This example treats zero as a request to pick the highest score directly, using input order to settle ties.
