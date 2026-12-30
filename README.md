@@ -12,6 +12,7 @@ Beginner-friendly lessons with small Python experiments. Each lesson pairs a con
 | 04 | [Context Windows](#day-04-context-windows) | [Python example](day04_context_windows.py) | [Tests](test_day04_context_windows.py) |
 | 05 | [KV Cache](#day-05-kv-cache) | [Python example](day05_kv_cache.py) | [Tests](test_day05_kv_cache.py) |
 | 06 | [Temperature and Top-p](#day-06-temperature-and-top-p) | [Python example](day06_sampling.py) | [Tests](test_day06_sampling.py) |
+| 07 | [System Prompts](#day-07-system-prompts) | [Python example](day07_system_prompts.py) | [Tests](test_day07_system_prompts.py) |
 
 The sequence begins with tokenization, transformer architecture, self-attention, context windows, KV cache, temperature and top-p, and system prompts.
 
@@ -187,3 +188,33 @@ At temperature 1, train alone covers 64.4%. Adding bus brings the total to about
 ### Try it
 
 Change top-p from 0.8 to 0.9 at temperature 1. Predict which token joins the shortlist before running the script. Then try temperature zero. This example treats zero as a request to pick the highest score directly, using input order to settle ties.
+
+## Day 07 System Prompts
+
+Imagine a Python tutor with two buttons, **Give me a hint** and **Explain the answer**. Both buttons send the same question. How does the app tell the tutor which kind of help to give?
+
+A **system prompt** describes how the assistant should behave. In this example the app chooses a role, a teaching approach and a reply format. The **user message** holds the learner’s question. Keeping the two messages separate lets you change the teaching approach without rewriting the question.
+
+Run `python day07_system_prompts.py`. The script prints both requests and checks two sample replies offline. It makes no model calls.
+
+### Compare the requests
+
+The question in both is “Why does `len(set([4, 4, 9]))` return 2?”
+
+| Mode | Instruction | Expected JSON field |
+| --- | --- | --- |
+| Hint | Give one clue without revealing the answer. | `hint` |
+| Explain | Explain the answer with a small example. | `explain` |
+
+The hint asks you to list each distinct number once. The explanation names the two remaining values, 4 and 9. Compare the printed messages to see which text changed.
+
+### What can the app check?
+
+The prompt asks for JSON. The Python function `read_reply` checks that the reply has the expected field and a nonblank string. Try replacing the hint sample with each of these replies.
+
+| Sample | Result |
+| --- | --- |
+| `{"explain":"Two values remain."}` | Rejected because the field name is wrong for hint mode. |
+| `{"hint":"The answer is 2."}` | Accepted by the format check, even though it gives away the answer. |
+
+The second reply shows why a tutor needs a separate quality check. Ask whether the clue leaves the learner a meaningful step to do. A valid JSON object alone cannot tell you that.
