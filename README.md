@@ -13,6 +13,7 @@ Beginner-friendly lessons with small Python experiments. Each lesson pairs a con
 | 05 | [KV Cache](#day-05-kv-cache) | [Python example](day05_kv_cache.py) | [Tests](test_day05_kv_cache.py) |
 | 06 | [Temperature and Top-p](#day-06-temperature-and-top-p) | [Python example](day06_sampling.py) | [Tests](test_day06_sampling.py) |
 | 07 | [System Prompts](#day-07-system-prompts) | [Python example](day07_system_prompts.py) | [Tests](test_day07_system_prompts.py) |
+| 08 | [Few-shot Prompting](#day-08-few-shot-prompting) | [Python example](day08_few_shot.py) | [Tests](test_day08_few_shot.py) |
 
 The sequence begins with tokenization, transformer architecture, self-attention, context windows, KV cache, temperature and top-p, and system prompts.
 
@@ -218,3 +219,30 @@ The prompt asks for JSON. The Python function `read_reply` checks that the reply
 | `{"hint":"The answer is 2."}` | Accepted by the format check, even though it gives away the answer. |
 
 The second reply shows why a tutor needs a separate quality check. Ask whether the clue leaves the learner a meaningful step to do. A valid JSON object alone cannot tell you that.
+
+## Day 08 Few-shot Prompting
+
+A library help desk receives two messages that both use the word “keep.” One reader already has the book. The other wants a copy set aside. How can we show a model the difference?
+
+Day 07 used a system message to describe the task. **Few-shot prompting** adds a few worked examples to the request. Each example pairs a user message with the assistant reply we want. The examples stay in the context and do not update the model’s weights.
+
+| Example request | Reply | Clue |
+| --- | --- | --- |
+| Can I keep my copy until Friday? | `RENEW` | The reader has the book. |
+| Can you keep a copy for me until Friday? | `HOLD` | The library needs to reserve it. |
+| What time do you close on Friday? | `OTHER` | This is about opening hours. |
+
+### Compare the two prompts
+
+Run `python day08_few_shot.py`. Both requests end with “My book is due tomorrow. Can I have another week?”
+
+- **Zero-shot** uses two messages, the instruction and the new request.
+- **Three-shot** adds three user and assistant pairs between those messages, bringing the total to eight.
+
+The final request has no assistant reply yet. The expected label is `RENEW` because the reader wants to extend a current loan. The script prints the prompts offline. It does not call a model or measure accuracy.
+
+### Try a controlled comparison
+
+Pass `EXAMPLES[:1]` to `build_messages` and check that you get four messages. Which distinction disappears when the second example is missing?
+
+To test whether examples help a model, prepare fresh requests with known labels. Use the same model, settings and test requests for both prompts. Count correct labels separately for each version. The script rejects repeated example questions and exact test-question matches after normalizing case and whitespace. Check paraphrases yourself to avoid giving away an answer.
