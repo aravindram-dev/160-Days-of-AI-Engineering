@@ -14,6 +14,7 @@ Beginner-friendly lessons with small Python experiments. Each lesson pairs a con
 | 06 | [Temperature and Top-p](#day-06-temperature-and-top-p) | [Python example](day06_sampling.py) | [Tests](test_day06_sampling.py) |
 | 07 | [System Prompts](#day-07-system-prompts) | [Python example](day07_system_prompts.py) | [Tests](test_day07_system_prompts.py) |
 | 08 | [Few-shot Prompting](#day-08-few-shot-prompting) | [Python example](day08_few_shot.py) | [Tests](test_day08_few_shot.py) |
+| 09 | [Chain of Thought](#day-09-chain-of-thought) | [Python example](day09_answer_checks.py) | [Tests](test_day09_answer_checks.py) |
 
 The sequence begins with tokenization, transformer architecture, self-attention, context windows, KV cache, temperature and top-p, and system prompts.
 
@@ -246,3 +247,29 @@ The final request has no assistant reply yet. The expected label is `RENEW` beca
 Pass `EXAMPLES[:1]` to `build_messages` and check that you get four messages. Which distinction disappears when the second example is missing?
 
 To test whether examples help a model, prepare fresh requests with known labels. Use the same model, settings and test requests for both prompts. Count correct labels separately for each version. The script rejects repeated example questions and exact test-question matches after normalizing case and whitespace. Check paraphrases yourself to avoid giving away an answer.
+
+## Day 09 Chain of Thought
+
+Day 08 paired questions with answers. **Chain-of-thought prompting** adds intermediate reasoning to worked examples so a model can see how the quantities connect. A written explanation can contain errors even when the final answer is correct. For a task with clear rules, you can check the key claims independently.
+
+### Try a packing problem
+
+A library needs to ship 23 books. Each box holds seven books. What is the smallest number of boxes needed, and how many spaces will be empty?
+
+An answer alone might say **four boxes**. A worked example adds a check you can reproduce. Three boxes hold only 21 books. Four hold 28, leaving five empty spaces.
+
+Run `python day09_answer_checks.py` from the repository root. The script checks three fictional answers locally without calling a model.
+
+| Boxes | Empty spaces | Result |
+| ---: | ---: | --- |
+| 4 | 7 | The box count is right, but the spare count is wrong. |
+| 4 | 5 | Both claims pass. |
+| 5 | 13 | Four boxes suffice, and five would leave 12 spaces. |
+
+### Why check one fewer box?
+
+If the proposed boxes hold all the books and removing one makes the shipment impossible, the count is minimal. Every smaller count has even less capacity. The script also checks that the reported empty spaces equal total capacity minus the book count.
+
+Try `check(23, 7, Claim(5, 12))`. The spare count now matches, yet the shipment still uses an unnecessary box. This is why checking arithmetic alone can miss a goal like “use the fewest boxes.”
+
+The checks evaluate visible claims. They cannot establish how a model arrived at an answer or whether a prompt improves accuracy.
