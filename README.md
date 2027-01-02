@@ -15,6 +15,7 @@ Beginner-friendly lessons with small Python experiments. Each lesson pairs a con
 | 07 | [System Prompts](#day-07-system-prompts) | [Python example](day07_system_prompts.py) | [Tests](test_day07_system_prompts.py) |
 | 08 | [Few-shot Prompting](#day-08-few-shot-prompting) | [Python example](day08_few_shot.py) | [Tests](test_day08_few_shot.py) |
 | 09 | [Chain of Thought](#day-09-chain-of-thought) | [Python example](day09_answer_checks.py) | [Tests](test_day09_answer_checks.py) |
+| 10 | [Reasoning Models](#day-10-reasoning-models) | [Python example](day10_reasoning_models.py) | [Tests](test_day10_reasoning_models.py) |
 
 The sequence begins with tokenization, transformer architecture, self-attention, context windows, KV cache, temperature and top-p, and system prompts.
 
@@ -273,3 +274,20 @@ If the proposed boxes hold all the books and removing one makes the shipment imp
 Try `check(23, 7, Claim(5, 12))`. The spare count now matches, yet the shipment still uses an unnecessary box. This is why checking arithmetic alone can miss a goal like “use the fewest boxes.”
 
 The checks evaluate visible claims. They cannot establish how a model arrived at an answer or whether a prompt improves accuracy.
+
+
+## Day 10 Reasoning Models
+
+A reasoning model is trained to work through multi-step problems before giving a final answer. It can spend extra computation on a single response. How would you decide whether extra work is worth the cost?
+
+Run `python day10_reasoning_models.py` to explore a related choice you can control in an application. Give each packing task up to one, two or three attempts. Day 9’s checker stops the search as soon as an answer satisfies every constraint.
+
+| Maximum attempts per task | Tasks solved | Answers checked |
+| --- | --- | --- |
+| 1 | 1 of 3 | 3 |
+| 2 | 2 of 3 | 5 |
+| 3 | 2 of 3 | 6 |
+
+For 23 books, the second answer fixes the spare count. For 19 books, even the third answer fails. Four boxes holding five books each leave one empty slot. Change the last proposal to `Claim(4, 1)` and predict which row will change before rerunning.
+
+These fictional answers demonstrate retries outside a model. They do not simulate internal reasoning effort or measure real model accuracy. To compare reasoning settings in practice, keep the tasks and grading rules fixed, then compare verified results, elapsed time and cost.
